@@ -1,0 +1,111 @@
+.add-member-button {
+  padding: 8px 16px;
+  border: 1px solid #008CBF;
+  border-radius: 20px;
+  background-color: white;
+  color: #008CBF;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease-in-out;
+}
+
+.add-member-button:hover {
+  background-color: #f0faff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Modal Styles */
+.add-member-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1050; /* Ensure it's on top */
+}
+
+.add-member-modal-content {
+  background-color: white;
+  border-radius: 12px;
+  padding: 30px;
+  max-width: 500px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto; /* Changed from 'auto' to 'hidden' to let inner div scroll */
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.add-member-student-list {
+  max-height: 300px;
+  overflow-y: auto;
+  margin-bottom: 20px;
+  padding-right: 10px; /* space for scrollbar */
+}
+
+.add-member-student-item {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid #eee;
+  border-radius: 8px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  background-color: white;
+  transition: all 0.2s;
+}
+
+.add-member-student-item:hover {
+  border-color: #008CBF;
+}
+
+.add-member-student-item.selected {
+  background-color: #e8f5e9;
+  border-color: #4caf50;
+}
+
+.add-member-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #eee;
+  padding-top: 20px;
+  margin-top: auto; /* Pushes actions to the bottom */
+}
+
+.add-member-btn-cancel,
+.add-member-btn-add {
+  padding: 8px 20px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background-color 0.2s;
+}
+
+.add-member-btn-cancel {
+  border: 1px solid #ccc;
+  background-color: white;
+  color: #333;
+}
+.add-member-btn-cancel:hover {
+  background-color: #f5f5f5;
+}
+
+.add-member-btn-add {
+  border: none;
+  background-color: #008CBF;
+  color: white;
+}
+
+.add-member-btn-add:disabled {
+  background-color: #ccc;
+  cursor: not-allowed;
+}

@@ -1,0 +1,227 @@
+/* frontend/src/admin/components/AdminLayout.css */
+/* frontend/src/admin/components/AdminLayout.css */
+
+/* ... (keep all existing styles) ... */
+
+/* NEW: Styles for the InnoCheck Report Viewer */
+
+/* frontend/src/admin/components/AdminLayout.css */
+
+/* ... (keep all existing styles) ... */
+
+/* NEW: Styles for the FULL InnoCheck Report Viewer */
+.detailed-report-view {
+  padding: 1rem;
+}
+
+.report-section-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #0d6efd;
+  border-bottom: 2px solid #0d6efd;
+  padding-bottom: 8px;
+  margin-top: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.report-subsection-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #343a40;
+    margin-top: 1.2rem;
+    margin-bottom: 0.8rem;
+}
+
+.report-section-content {
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #212529;
+}
+
+.comparison-matrix {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    padding: 1rem;
+    border-radius: .25rem;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 0.85rem;
+    white-space: pre-wrap; /* Allows wrapping of long lines */
+    word-break: break-all;
+}
+
+.accordion-button:not(.collapsed) {
+    color: #fff;
+    background-color: #0d6efd;
+}
+
+.blockquote-footer {
+    background-color: #f8f9fa;
+    padding: 10px 15px;
+    border-left: 4px solid #adb5bd;
+}
+
+/* Ensure first title has no top margin */
+.detailed-report-view .list-group-item:first-child .report-section-title {
+    margin-top: 0;
+}
+.report-view-container {
+  padding: 1rem;
+}
+
+.report-section-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #0056b3; /* A nice blue for titles */
+  border-bottom: 1px solid #dee2e6;
+  padding-bottom: 8px;
+  margin-top: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.report-section-content {
+  white-space: pre-wrap; /* Preserves line breaks and spacing */
+  word-wrap: break-word; /* Prevents long text from overflowing */
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #212529;
+  background-color: #f8f9fa;
+  padding: 1rem;
+  border-radius: 5px;
+  border: 1px solid #e9ecef;
+}
+
+/* Ensure first title has no top margin */
+.report-view-container .list-group-item:first-child .report-section-title {
+    margin-top: 0;
+}
+/* Main App Container */
+.admin-app-container {
+  display: flex;
+  min-height: 100vh;
+  background-color: #f8f9fa;
+}
+
+/* Sidebar Styles */
+.admin-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  width: 280px;
+  background-color: #343a40;
+  transition: all 0.3s ease;
+  z-index: 1050;
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .admin-sidebar {
+    display: block;
+  }
+}
+
+.admin-sidebar.collapsed {
+  width: 80px;
+}
+
+.admin-sidebar.collapsed .sidebar-text {
+  display: none;
+}
+
+.sidebar-content {
+  padding: 1.5rem;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Content Wrapper */
+.admin-content-wrapper {
+  margin-left: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  transition: all 0.3s ease;
+}
+
+@media (min-width: 768px) {
+  .admin-content-wrapper {
+    margin-left: 280px;
+    width: calc(100% - 280px);
+  }
+  
+  .admin-content-wrapper.sidebar-collapsed {
+    margin-left: 80px;
+    width: calc(100% - 80px);
+  }
+}
+
+/* Header Styles */
+.admin-header {
+  position: sticky;
+  top: 0;
+  z-index: 1040;
+  height: 60px;
+}
+
+/* Main Content */
+.admin-main-content {
+  flex: 1;
+  background-color: #f8f9fa;
+  min-height: calc(100vh - 120px);
+}
+
+/* Sidebar Navigation */
+.admin-sidebar .nav-link {
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.25rem;
+  border-radius: 0.375rem;
+  transition: all 0.2s ease;
+}
+
+.admin-sidebar .nav-link:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.admin-sidebar .nav-link.active {
+  background-color: #0d6efd !important;
+}
+
+/* Dashboard Cards */
+.card {
+  border: none;
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+}
+
+/* Responsive adjustments */
+@media (max-width: 767.98px) {
+  .admin-sidebar {
+    display: none;
+  }
+  
+  .admin-content-wrapper {
+    margin-left: 0 !important;
+    width: 100% !important;
+  }
+}
+
+/* Utility classes */
+.cursor-pointer {
+  cursor: pointer;
+}
+
+/* Footer */
+.admin-footer {
+  margin-top: auto;
+  border-top: 1px solid #dee2e6;
+  background-color: #f8f9fa;
+}

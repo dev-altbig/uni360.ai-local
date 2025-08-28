@@ -1,0 +1,300 @@
+.ids-form-container-fluid {
+  line-height: 1.6;
+  color: #333;
+  background-color: #f4f7f9;
+  padding: 100px 20px 20px 20px; /* Adjusted top padding */
+  max-width: 1400px; /* Max width for very large screens */
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: 30px;
+}
+
+/* Section Cards (for each part of the form) */
+.ids-section-card {
+  background-color: #ffffff;
+  padding: 20px 25px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  margin-bottom: 30px;
+  overflow: hidden; /* Important for responsive tables */
+}
+
+.ids-section-card h2,
+.ids-section-card h3 {
+  color: #005a9c; /* A deeper blue for headings */
+  margin-top: 0;
+  margin-bottom: 15px;
+  border-bottom: 1px solid #e0e0e0;
+  padding-bottom: 10px;
+}
+.ids-section-card h2 {
+  font-size: 1.3em;
+}
+.ids-section-card h3 {
+  font-size: 1.2em;
+}
+
+/* Tables */
+.ids-table-container {
+  overflow-x: auto; /* Enable horizontal scrolling for tables on small screens */
+  width: 100%;
+}
+
+.ids-section-card table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+  font-size: 0.95em;
+}
+
+.ids-section-card th,
+.ids-section-card td {
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid #dee2e6; /* Lighter border color */
+  vertical-align: middle;
+}
+
+.ids-section-card th {
+  background-color: #f0f6fc; /* Light blue for table headers */
+  color: #005a9c;
+  font-weight: 600;
+  /* white-space: nowrap; */
+}
+
+.ids-section-card tbody tr:nth-child(even) {
+  background-color: #f8f9fa; /* Subtle striping for rows */
+}
+
+.ids-section-card tbody tr:hover {
+  background-color: #e9ecef; /* Hover effect */
+}
+
+/* Inputs and Textareas */
+.ids-section-card input[type="text"],
+.ids-section-card input[type="date"], /* If you use date inputs */
+.ids-section-card textarea {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  box-sizing: border-box;
+  font-size: 0.95em;
+  transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+}
+
+.ids-section-card input[type="text"]:focus,
+.ids-section-card textarea:focus {
+  border-color: #80bdff;
+  outline: 0;
+  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+.ids-section-card textarea {
+  min-height: 60px;
+  resize: vertical;
+}
+
+.ids-section-card input[type="checkbox"] {
+  margin-right: 5px;
+  vertical-align: middle;
+  width: auto; /* Override full width for checkboxes */
+}
+
+/* Buttons */
+.ids-btn {
+  padding: 8px 15px;
+  border: none;
+  border-radius: 20px; /* Rounded buttons */
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  transition: background-color 0.2s ease-in-out, transform 0.1s ease;
+  margin: 5px;
+  min-width: 120px; /* Minimum width for buttons */
+  text-align: center;
+}
+
+.ids-btn:hover {
+  transform: translateY(-1px);
+}
+
+.ids-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ids-btn-add {
+  /* For "Add Row" */
+  background-color: #28a745; /* Green */
+  color: white;
+}
+.ids-btn-add:hover {
+  background-color: #1e7e34;
+}
+
+.ids-btn-remove {
+  background-color: #daecff;
+  color: #000000;
+  padding: 6px 10px;
+  min-width: auto;
+}
+.ids-btn-remove:hover {
+  background-color: #c0d8f2;
+}
+
+/* React Quill Editor Styling */
+.ids-quill-editor-container {
+  background-color: #fff;
+  border-radius: 8px;
+  padding: 1px; /* To make border visible if not using shadow */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  margin-bottom: 20px;
+}
+.ids-quill-editor-container .ql-toolbar {
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #dee2e6;
+}
+.ids-quill-editor-container .ql-container {
+  border-bottom-left-radius: 8px;
+  border-bottom-right-radius: 8px;
+  min-height: 150px;
+  font-size: 1em;
+}
+.ids-quill-editor-container .ql-editor {
+  padding: 15px;
+}
+
+/* JSON Display Area */
+.ids-json-display {
+  margin-top: 30px;
+  padding: 20px;
+  background-color: #272822; /* Dark background for JSON */
+  color: #f8f8f2; /* Light text for JSON */
+  border: 1px solid #444;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+.ids-json-display h4 {
+  color: #a6e22e; /* Greenish for heading */
+  margin-top: 0;
+}
+.ids-json-display pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 400px; /* Scrollable if too long */
+  overflow-y: auto;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier,
+    monospace;
+  font-size: 0.9em;
+}
+
+/* Certification and Privacy Sections */
+.ids-certification-statement,
+.ids-privacy-statement {
+  font-size: 0.9em;
+  color: #555;
+}
+.ids-certification-statement label,
+.ids-privacy-statement label {
+  display: block;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+.ids-certification-statement input[type="radio"] {
+  margin-right: 8px;
+}
+.ids-privacy-statement ol {
+  padding-left: 20px;
+}
+.ids-privacy-statement ol li {
+  margin-bottom: 8px;
+}
+
+/* Footer Text */
+.ids-footer-text {
+  margin-top: 30px;
+  text-align: center;
+  font-size: 0.85em;
+  color: #777;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 992px) {
+  .ids-form-container-fluid {
+    padding: 80px 15px 15px 15px;
+  }
+  .ids-section-card h2 {
+    font-size: 1.6em;
+  }
+  .ids-section-card h3 {
+    font-size: 1.3em;
+  }
+}
+
+@media (max-width: 768px) {
+  .ids-section-card {
+    padding: 15px;
+  }
+  .ids-section-card th,
+  .ids-section-card td {
+    padding: 8px;
+    font-size: 0.9em; /* Slightly smaller font in tables on mobile */
+  }
+  .ids-btn {
+    width: 100%; /* Full width buttons on smaller screens for easier tapping */
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .ids-main-content {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 576px) {
+  .ids-form-container-fluid {
+    padding: 60px 10px 10px 10px;
+  }
+  .ids-section-card h2 {
+    font-size: 1.4em;
+  }
+  .ids-section-card h3 {
+    font-size: 1.2em;
+  }
+  .ids-json-display {
+    padding: 15px;
+  }
+}
+
+/* Placeholder styling */
+.ids-section-card input::placeholder,
+.ids-section-card textarea::placeholder {
+  color: #999;
+  opacity: 0.7;
+}
+
+.ids-section-card input::-webkit-input-placeholder,
+.ids-section-card textarea::-webkit-input-placeholder {
+  color: #999;
+  opacity: 0.7;
+}
+
+.ids-section-card input::-moz-placeholder,
+.ids-section-card textarea::-moz-placeholder {
+  color: #999;
+  opacity: 0.7;
+}
+
+.ids-section-card input:-ms-input-placeholder,
+.ids-section-card textarea:-ms-input-placeholder {
+  color: #999;
+  opacity: 0.7;
+}
+
+.ids-section-card input:-moz-placeholder,
+.ids-section-card textarea:-moz-placeholder {
+  color: #999;
+  opacity: 0.7;
+}
