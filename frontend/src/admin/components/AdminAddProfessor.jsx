@@ -4,11 +4,15 @@ import { Container, Card, Form, Button, Alert } from 'react-bootstrap';
 
 const AdminAddProfessor = () => {
   const [departments, setDepartments] = useState([]);
+  
+  // FIXED: Changed 'professor_email' to 'email' to match the backend Professor model.
   const [formData, setFormData] = useState({
     professor_name: "",
+    email: "", // Use 'email' key
     dep_id: "",
     password: ""
   });
+  
   const [alert, setAlert] = useState({ show: false, message: '', variant: '' });
 
   useEffect(() => {
@@ -36,14 +40,18 @@ const AdminAddProfessor = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
+      // The formData sent now correctly contains the 'email' field the backend expects.
       await axios.post("http://localhost:5000/api/admin/add_professor", formData, {
         headers: {
           Authorization: `Bearer ${localStorage.getItem('adminToken')}`
         }
       });
       setAlert({ show: true, message: "Professor added successfully!", variant: 'success' });
+      
+      // FIXED: Correctly reset all form fields, including the email.
       setFormData({
         professor_name: "",
+        email: "",
         dep_id: "",
         password: ""
       });
@@ -73,6 +81,20 @@ const AdminAddProfessor = () => {
                 value={formData.professor_name}
                 onChange={handleChange}
                 placeholder="Enter professor name"
+                required
+              />
+            </Form.Group>
+
+            <Form.Group className="mb-3">
+              {/* FIXED: Corrected typo from Form.label to Form.Label */}
+              <Form.Label>Professor Email</Form.Label>
+              <Form.Control 
+                type="email"
+                // FIXED: Changed name attribute to 'email' to match state and backend model
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                placeholder="Enter professor's login email"
                 required
               />
             </Form.Group>

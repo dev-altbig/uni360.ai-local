@@ -247,7 +247,17 @@ const NoveltyScoreDisplay = ({ score, threshold = 50 }) => {
 
 // Update your IDFRevisionInterface component in InnoCheck.jsx
 
-const IDFRevisionInterface = ({ projectId, currentScore, onRevisionSubmit, showSuccess, showError }) => {
+const IDFRevisionInterface = ({ 
+  projectId, 
+  currentScore, 
+  onRevisionSubmit, 
+  showSuccess, 
+  showError, 
+  showInfo, 
+  showWarning 
+}) => {
+
+
   const [revisedContent, setRevisedContent] = useState('');
   const [aiSuggestions, setAiSuggestions] = useState('');
   const [loading, setLoading] = useState(false);
@@ -942,6 +952,10 @@ const InnoCheck = () => {
           projectId={localStorage.getItem('project_id')}
           currentScore={noveltyScore}
           onRevisionSubmit={handleRevisionSubmit}
+          showSuccess={showSuccess}
+          showError={showError}
+          showInfo={showInfo}
+          showWarning={showWarning}
         />
       )}
 

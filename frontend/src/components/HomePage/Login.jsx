@@ -8,6 +8,7 @@ import { useToast } from "../../context/ToastContext";
 
 export default function Login() {
   const navigate = useNavigate();
+  // --- Registration State ---
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -15,11 +16,11 @@ export default function Login() {
   const [departments, setDepartments] = useState([]);
   const [loadingDepartments, setLoadingDepartments] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const { showSuccess, showError } = useToast();
+  
+  // --- Login State ---
   const [modalShow, setModalShow] = useState(false);
-  const [loginEmail, setLoginEmail] = useState("");
-  const [loginPassword, setLoginPassword] = useState("");
-  const [loginErrorMessage, setLoginErrorMessage] = useState("");
+  
+  const { showSuccess, showError } = useToast();
 
   // Check if user is already logged in
   useEffect(() => {
@@ -34,54 +35,25 @@ export default function Login() {
     fetchDepartments();
   }, []);
 
-  // UPDATED: Using existing fetched_department API
   const fetchDepartments = async () => {
     setLoadingDepartments(true);
     try {
-      console.log("Fetching departments from existing API endpoint...");
-      
-      // Using your existing department API
       const response = await axios.get("http://localhost:5000/api/admin/get_department", {
-        timeout: 10000, // 10 second timeout
+        timeout: 10000,
       });
-      
-      console.log("Department API response:", response.data);
-      
-      // Your existing API returns array directly, not wrapped in success object
-      if (Array.isArray(response.data) && response.data.length >= 0) {
+      if (Array.isArray(response.data)) {
         setDepartments(response.data);
-        console.log(`Successfully loaded ${response.data.length} departments`);
-        
         if (response.data.length === 0) {
           showError("No departments available. Please contact administrator.");
         }
       } else {
-        console.error("Invalid response format:", response.data);
         showError("Invalid response from server. Please try again.");
         setDepartments([]);
       }
-      
     } catch (error) {
-      console.error('Error fetching departments:', error);
-      
-      // Detailed error handling
-      if (error.response) {
-        // Server responded with error status
-        console.error('Server responded with error:', error.response.status, error.response.data);
-        const errorMsg = error.response.data?.message || 'Server error occurred';
-        showError(`Failed to load departments: ${errorMsg}`);
-      } else if (error.request) {
-        // Request was made but no response received
-        console.error('No response from server:', error.request);
-        showError('Could not connect to server. Please check your internet connection.');
-      } else {
-        // Something else happened
-        console.error('Request setup error:', error.message);
-        showError('An unexpected error occurred. Please try again.');
-      }
-      
+      const errorMsg = error.response?.data?.message || 'Failed to load departments.';
+      showError(errorMsg);
       setDepartments([]);
-      
     } finally {
       setLoadingDepartments(false);
     }
@@ -89,53 +61,36 @@ export default function Login() {
 
   const handleDepartmentChange = (e) => {
     const selectedDepId = parseInt(e.target.value);
-    console.log("Selected department ID:", selectedDepId);
-    
     const selectedDept = departments.find(dept => dept.dep_id === selectedDepId);
-    
     if (selectedDept) {
       setDepartment({
         dep_id: selectedDept.dep_id,
         dep_name: selectedDept.dep_name
       });
-      console.log('Selected department:', selectedDept);
     } else {
       setDepartment({ dep_id: "", dep_name: "" });
-      console.log('No department selected');
     }
   };
 
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
+    setErrorMessage("");
 
-    setErrorMessage(""); // Clear previous error messages
-
-    // Validation
     if (!name || !email || !password || !department.dep_id) {
       setErrorMessage("Please fill in all fields including department.");
       return;
     }
-
-    // Email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       setErrorMessage("Please enter a valid email address.");
       return;
     }
-
-    // Password validation
     if (password.length < 6) {
       setErrorMessage("Password must be at least 6 characters long.");
       return;
     }
 
     try {
-      console.log("Submitting registration with data:", {
-        name,
-        email,
-        department: department
-      });
-
       const response = await axios.post("http://localhost:5000/register", {
         name,
         email,
@@ -145,59 +100,16 @@ export default function Login() {
           dep_name: department.dep_name
         }
       });
-
-      console.log("Registration successful:", response.data);
       showSuccess("User registered successfully!");
-      
       const { user } = response.data;
       localStorage.setItem("user", JSON.stringify(user));
       navigate("/homeTwo");
-      
     } catch (error) {
-      console.error("Registration error:", error);
-      
-      if (error.response && error.response.data && error.response.data.message) {
-        setErrorMessage(error.response.data.message);
-      } else {
-        setErrorMessage("Registration failed. Please try again later.");
-      }
+      setErrorMessage(error.response?.data?.message || "Registration failed. Please try again.");
     }
   };
 
-  const handleLoginSubmit = async (e) => {
-    e.preventDefault();
-
-    setLoginErrorMessage(""); // Clear previous login error messages
-
-    if (!loginEmail || !loginPassword) {
-      setLoginErrorMessage("Please fill in all fields.");
-      return;
-    }
-
-    try {
-      const response = await axios.post("http://localhost:5000/login", {
-        email: loginEmail,
-        password: loginPassword,
-      });
-
-      if (response.status === 200) {
-        showSuccess("Login successful!");
-        const { user } = response.data;
-        localStorage.setItem("user", JSON.stringify(user));
-        navigate("/homeTwo");
-      }
-    } catch (error) {
-      if (error.response) {
-        setLoginErrorMessage(error.response.data.message);
-      } else {
-        setLoginErrorMessage("An error occurred, please try again later.");
-      }
-    }
-  };
-
-  // Retry function for departments
   const retryFetchDepartments = () => {
-    console.log("Retrying department fetch...");
     fetchDepartments();
   };
 
@@ -276,14 +188,12 @@ export default function Login() {
             ))}
           </select>
           
-          {/* Loading indicator */}
           {loadingDepartments && (
             <small className="text-info d-block mt-1">
               <i className="fa fa-spinner fa-spin"></i> Loading departments...
             </small>
           )}
           
-          {/* Error state with retry */}
           {!loadingDepartments && departments.length === 0 && (
             <div className="mt-2">
               <small className="text-danger d-block">
@@ -298,8 +208,6 @@ export default function Login() {
               </button>
             </div>
           )}
-          
-          
         </Form.Group>
 
         <a className="div-p" href="#">
@@ -318,43 +226,37 @@ export default function Login() {
         </div>
       </Form>
 
+      {/* Pass navigate and toast functions to the modal */}
       <MyVerticallyCenteredModal
         show={modalShow}
         onHide={() => setModalShow(false)}
-        loginEmail={loginEmail}
-        setLoginEmail={setLoginEmail}
-        loginPassword={loginPassword}
-        setLoginPassword={setLoginPassword}
-        handleLoginSubmit={handleLoginSubmit}
-        loginErrorMessage={loginErrorMessage}
+        navigate={navigate}
+        showSuccess={showSuccess}
+        showError={showError}
       />
     </>
   );
 }
 
-// Rest of the styled components remain the same...
+// Styled components (no changes)
 const StyledModal = styled(Modal)`
   .modal-content {
     border-radius: 20px;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
     background: #f5f9ff;
   }
-
   .modal-header {
     border-bottom: none;
     padding: 20px;
   }
-
   .modal-title {
     font-size: 24px;
     font-weight: bold;
     color: #333;
   }
-
   .modal-body {
     padding: 20px;
   }
-
   .modal-footer {
     border-top: none;
     padding: 10px 20px 20px;
@@ -377,107 +279,110 @@ const StyledFormControl = styled(Form.Control)`
   }
 `;
 
-const SignupButton = styled(Button)`
-  background-color: #007bff;
-  border: none;
-  border-radius: 10px;
-  padding: 10px 30px;
-  font-size: 16px;
-  width: 100%;
-  margin-top: 10px;
-
-  &:hover {
-    background-color: #0056b3;
-  }
-`;
-
-const ForgotPassword = styled.p`
-  font-size: 14px;
-  color: #007bff;
-  text-align: center;
-  margin-top: 10px;
-  cursor: pointer;
-
-  &:hover {
-    text-decoration: underline;
-  }
-`;
-
-const LoginLink = styled.p`
-  font-size: 14px;
-  color: #666;
-  text-align: center;
-  margin-top: 10px;
-
-  a {
-    color: #007bff;
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-`;
-
-// Login Modal Component
+// --- MODIFIED LOGIN MODAL ---
 export function MyVerticallyCenteredModal(props) {
-  const { showSuccess } = useToast();
+  const { navigate, showSuccess, showError, ...modalProps } = props;
+  
+  // State is now managed inside the modal for better encapsulation
+  const [loginRole, setLoginRole] = useState("student");
+  const [loginIdentifier, setLoginIdentifier] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginErrorMessage, setLoginErrorMessage] = useState("");
+
+  const handleRoleChange = (e) => {
+    setLoginRole(e.target.value);
+    setLoginIdentifier(""); // Reset identifier on role change
+    setLoginErrorMessage("");
+  };
+
+  const handleLoginSubmit = async (e) => {
+    e.preventDefault();
+    setLoginErrorMessage("");
+
+    if (!loginIdentifier || !loginPassword) {
+      setLoginErrorMessage("Please fill in all fields.");
+      return;
+    }
+
+    try {
+      const response = await axios.post("http://localhost:5000/login", {
+        role: loginRole,
+        identifier: loginIdentifier,
+        password: loginPassword,
+      });
+
+      if (response.status === 200) {
+        showSuccess("Login successful!");
+        const { user } = response.data;
+        localStorage.setItem("user", JSON.stringify(user));
+        navigate("/homeTwo");
+      }
+    } catch (error) {
+      setLoginErrorMessage(error.response?.data?.message || "Login failed. Please try again.");
+    }
+  };
+
+  // Dynamic label and placeholder based on role
+  const getIdentifierLabel = () => loginRole === 'student' ? 'Email address' : 'Professor ID';
+  const getIdentifierPlaceholder = () => loginRole === 'student' ? 'name@example.com' : 'Enter your Professor ID';
+  const getIdentifierType = () => loginRole === 'student' ? 'email' : 'text';
+
   return (
-    <StyledModal
-      {...props}
-      size="lg"
-      aria-labelledby="contained-modal-title-vcenter"
-      centered
-    >
+    <StyledModal {...modalProps} size="lg" aria-labelledby="contained-modal-title-vcenter" centered>
       <Modal.Header closeButton>
-        <Modal.Title
-          id="contained-modal-title-vcenter"
-          style={{ color: "#008cbf" }}
-        >
+        <Modal.Title id="contained-modal-title-vcenter" style={{ color: "#008cbf" }}>
           Login
         </Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        {props.loginErrorMessage && (
+        {loginErrorMessage && (
           <div className="alert alert-danger" role="alert">
-            {props.loginErrorMessage}
+            {loginErrorMessage}
           </div>
         )}
 
-        <FloatingLabel
-          controlId="floatingInput"
-          label="Email address"
-          className="mb-3"
-        >
-          <StyledFormControl
-            type="email"
-            placeholder="name@example.com"
-            value={props.loginEmail}
-            onChange={(e) => props.setLoginEmail(e.target.value)}
-          />
-        </FloatingLabel>
+        <Form onSubmit={handleLoginSubmit}>
+          <Form.Group className="mb-3">
+            <Form.Label>Select Role</Form.Label>
+            <Form.Select value={loginRole} onChange={handleRoleChange}>
+              <option value="student">Student</option>
+              <option value="professor">Professor / TTO</option>
+            </Form.Select>
+          </Form.Group>
 
-        <FloatingLabel controlId="floatingPassword" label="Password">
-          <StyledFormControl
-            type="password"
-            placeholder="Password"
-            value={props.loginPassword}
-            onChange={(e) => props.setLoginPassword(e.target.value)}
-          />
-        </FloatingLabel>
+          <FloatingLabel
+            controlId="floatingInput"
+            label={getIdentifierLabel()}
+            className="mb-3"
+          >
+            <StyledFormControl
+              type={getIdentifierType()}
+              placeholder={getIdentifierPlaceholder()}
+              value={loginIdentifier}
+              onChange={(e) => setLoginIdentifier(e.target.value)}
+              required
+            />
+          </FloatingLabel>
+
+          <FloatingLabel controlId="floatingPassword" label="Password">
+            <StyledFormControl
+              type="password"
+              placeholder="Password"
+              value={loginPassword}
+              onChange={(e) => setLoginPassword(e.target.value)}
+              required
+            />
+          </FloatingLabel>
+        </Form>
       </Modal.Body>
       <Modal.Footer>
-        <Button
-          variant="secondary"
-          style={{ width: "100px" }}
-          onClick={props.onHide}
-        >
+        <Button variant="secondary" style={{ width: "100px" }} onClick={props.onHide}>
           Close
         </Button>
         <Button
           variant="primary"
           style={{ width: "100px", backgroundColor: "#008cbf" }}
-          onClick={props.handleLoginSubmit}
+          onClick={handleLoginSubmit}
         >
           Login
         </Button>

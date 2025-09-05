@@ -1633,10 +1633,21 @@ const modules = isViewOnly ? { toolbar: false } : {
       console.log("Fetched project_id:", projectResponse.data.project_id);
       setProjectData(projectResponse.data);
       
-      // IMPORTANT: Set user role and view-only status
-      const role = projectResponse.data.userRole || 'owner';
+      // ======================= MODIFICATION START =======================
+      // IMPORTANT: Set user role and view-only status with new logic
+      let role = projectResponse.data.userRole || 'owner';
+
+      // If project is approved AND the logged-in user is NOT a professor,
+      // the original owner's role is treated as 'member' to make it view-only.
+      if (projectResponse.data.status === 'approved' && user.role !== 'professor') {
+        if (role === 'owner') {
+          role = 'member';
+        }
+      }
+      
       setUserRole(role);
       setIsViewOnly(role === 'member');
+      // ======================== MODIFICATION END ========================
       
       // Store in localStorage for other components
       localStorage.setItem('userRole', role);
@@ -2966,13 +2977,7 @@ const ViewOnlyBanner = () => {
               </form>
             </div>
           </div>
-          <div style={{ marginTop: "30px" }}>
-            <h6 style={{ color: "rgb(0, 140, 191)" }}>
-              2 - Select your next action
-            </h6>
-            <PatentDraftingInno />
-          </div>
-          </>
+                    </>
            )}
             {isViewOnly && (
           <div style={{
@@ -2990,6 +2995,13 @@ const ViewOnlyBanner = () => {
             </p>
           </div>
         )}
+          <div style={{ marginTop: "30px" }}>
+            <h6 style={{ color: "rgb(0, 140, 191)" }}>
+              2 - Select your next action
+            </h6>
+            <PatentDraftingInno />
+          </div>
+
         </div>
       </div>
     </>

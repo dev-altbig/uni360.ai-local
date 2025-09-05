@@ -2682,7 +2682,7 @@ const ContentDraft = () => {
     setIsFirstGeneration(false);
   }
 
-  useEffect(() => {
+useEffect(() => {
     const fetchDraftMaster = async () => {
       const userData = localStorage.getItem("user");
       const projectId = localStorage.getItem("project_id");
@@ -2719,14 +2719,25 @@ const ContentDraft = () => {
         console.log("Project Data Response:", projectResponse.data);
 
 
-        // ADD THIS BLOCK TO SET THE USER'S ROLE
-        const role = projectResponse.data.userRole || 'owner';
+        // ======================= MODIFICATION START =======================
+        const userFromStorage = JSON.parse(localStorage.getItem("user"));
+        let role = data.userRole || 'owner';
+
+        // If project is approved AND the logged-in user is NOT a professor,
+        // the original owner's role is treated as 'member' to make it view-only.
+        if (data.status === 'approved' && userFromStorage?.role !== 'professor') {
+            if (role === 'owner') {
+                role = 'member';
+            }
+        }
+        
         setUserRole(role);
         setIsViewOnly(role === 'member');
+        
         // (Optional but good practice) Store in localStorage
         localStorage.setItem('userRole', role);
         localStorage.setItem('isViewOnly', role === 'member' ? 'true' : 'false');
-        // END OF ADDED BLOCK
+        // ======================== MODIFICATION END ========================
 
 
 
@@ -4297,7 +4308,80 @@ const ViewOnlyBanner = () => {
                   </button>
                 </div>
 
-                <h6 className="mt-5" style={{ color: "#008CBF" }}>
+
+              </div>
+               </>
+                ) : (
+              // This is the message that members will see instead of buttons
+              <div style={{
+                  backgroundColor: '#f8f9fa',
+                  border: '1px solid #dee2e6',
+                  borderRadius: '8px',
+                  padding: '20px',
+                  textAlign: 'center',
+                  height: '100%'
+              }}>
+                  <i className="bi bi-info-circle" style={{ fontSize: '40px', color: '#6c757d' }}></i>
+                  <h6 style={{ marginTop: '15px', color: '#495057' }}>View-Only Mode</h6>
+                  <p style={{ color: '#6c757d', fontSize: '14px' }}>
+                  Content generation and editing features are not available in view-only mode.
+                  Contact the project owner if you need edit access.
+                  </p>
+              </div>
+              )}
+            </div>
+          </div>
+          {/* --- Render Modal --- */}
+          <Consult
+            show={showConsultModal}
+            handleClose={handleCloseConsultModal}
+          />
+          {/* --- End Render Modal --- */}
+          {/* --- ADD THIS NEW FLOATING CHAT UI BLOCK --- */}
+          {currentUser && projectData && (
+            <>
+              {/* The Chat Window */}
+              <div className={`chat-window ${isChatOpen ? "open" : ""}`}>
+                <div className="chat-header">
+                  <h5>
+                    <i className="bi bi-chat-dots-fill"></i> Discussion
+                  </h5>
+                  <button className="chat-close-btn" onClick={closeChat}>
+                    ×
+                  </button>
+                </div>
+                <div className="chat-body">
+                  {/* Conditionally render CommentsSection for performance */}
+                  {isChatOpen && (
+                    <CommentsSection
+                      projectId={projectData.project_id}
+                      module="draftmaster"
+                      currentUserId={currentUser.id}
+                      currentUserName={currentUser.name}
+                    />
+                  )}
+                </div>
+              </div>
+
+              {/* The Floating Action Button */}
+              <button
+                className="chat-fab"
+                onClick={toggleChat}
+                aria-label="Toggle Chat"
+              >
+                {/* Icon changes based on chat window state */}
+                {isChatOpen ? (
+                  <i className="bi bi-x-lg"></i>
+                ) : (
+                  <i className="bi bi-chat-dots-fill"></i>
+                )}
+              </button>
+            </>
+          )}
+          {/* --- END OF NEW CHAT UI --- */}
+        </>
+      )}
+                      <h6 className="mt-5" style={{ color: "#008CBF" }}>
                   3- Select your next action
                 </h6>
                 <div className="d-flex align-items-center justify-content-start flex-wrap">
@@ -4404,78 +4488,6 @@ const ViewOnlyBanner = () => {
                   </button>
                   {/* --- END NEW BUTTON --- */}
                 </div>
-              </div>
-               </>
-                ) : (
-              // This is the message that members will see instead of buttons
-              <div style={{
-                  backgroundColor: '#f8f9fa',
-                  border: '1px solid #dee2e6',
-                  borderRadius: '8px',
-                  padding: '20px',
-                  textAlign: 'center',
-                  height: '100%'
-              }}>
-                  <i className="bi bi-info-circle" style={{ fontSize: '40px', color: '#6c757d' }}></i>
-                  <h6 style={{ marginTop: '15px', color: '#495057' }}>View-Only Mode</h6>
-                  <p style={{ color: '#6c757d', fontSize: '14px' }}>
-                  Content generation and editing features are not available in view-only mode.
-                  Contact the project owner if you need edit access.
-                  </p>
-              </div>
-              )}
-            </div>
-          </div>
-          {/* --- Render Modal --- */}
-          <Consult
-            show={showConsultModal}
-            handleClose={handleCloseConsultModal}
-          />
-          {/* --- End Render Modal --- */}
-          {/* --- ADD THIS NEW FLOATING CHAT UI BLOCK --- */}
-          {currentUser && projectData && (
-            <>
-              {/* The Chat Window */}
-              <div className={`chat-window ${isChatOpen ? "open" : ""}`}>
-                <div className="chat-header">
-                  <h5>
-                    <i className="bi bi-chat-dots-fill"></i> Discussion
-                  </h5>
-                  <button className="chat-close-btn" onClick={closeChat}>
-                    ×
-                  </button>
-                </div>
-                <div className="chat-body">
-                  {/* Conditionally render CommentsSection for performance */}
-                  {isChatOpen && (
-                    <CommentsSection
-                      projectId={projectData.project_id}
-                      module="draftmaster"
-                      currentUserId={currentUser.id}
-                      currentUserName={currentUser.name}
-                    />
-                  )}
-                </div>
-              </div>
-
-              {/* The Floating Action Button */}
-              <button
-                className="chat-fab"
-                onClick={toggleChat}
-                aria-label="Toggle Chat"
-              >
-                {/* Icon changes based on chat window state */}
-                {isChatOpen ? (
-                  <i className="bi bi-x-lg"></i>
-                ) : (
-                  <i className="bi bi-chat-dots-fill"></i>
-                )}
-              </button>
-            </>
-          )}
-          {/* --- END OF NEW CHAT UI --- */}
-        </>
-      )}
     </div>
   );
 };

@@ -1265,50 +1265,34 @@ app.post("/register", async (req, res) => {
 });
 //************************************** */ Login User Endpoint
 
+
 app.post("/login", async (req, res) => {
-  const { email, password } = req.body;
+  // The identifier can be an email (for students) or an ID (for professors)
+  const { role, identifier, password } = req.body;
 
   try {
-    if (!email || !password) {
+    if (!role || !identifier || !password) {
       return res
         .status(400)
-        .json({ message: "Email and password are required" });
+        .json({ message: "Role, identifier, and password are required" });
     }
     
-    // Find the user with their complete information
-    const user = await Registration.findOne({ email });
-    
-    if (!user) {
-      return res.status(401).json({
-        message: "Invalid email or password",
-      });
-    }
-    
-    // Check password (plain text comparison as per your current setup)
-    if (user.password !== password) {
-      return res.status(401).json({
-        message: "Invalid email or password",
-      });
-    }
+    // Use the refactored loginUser helper function which handles both roles
+    const user = await loginUser(role, identifier.trim(), password);
 
+    // If login is successful, loginUser returns a standardized user object
     res.status(200).json({
       message: "Login Successfully",
-      user: {
-        id: user.u_id,
-        name: user.name,
-        email: user.email,
-        department: {
-          dep_id: user.department.dep_id,
-          dep_name: user.department.dep_name
-        },
-        role: user.role
-      },
+      user: user,
     });
   } catch (error) {
-    console.error(error);
-    res.status(400).json({ message: error.message || "Login failed" });
+    console.error("Login error:", error.message);
+    
+    const isCredentialError = error.message.toLowerCase().includes("invalid");
+    res.status(isCredentialError ? 401 : 400).json({ message: error.message });
   }
 });
+
 // ************************************* */ save the invention endpoin from the textarea
 
 app.post("/saveInvention", async (req, res) => {
@@ -1378,21 +1362,33 @@ app.get("/api/department-students", async (req, res) => {
       return res.status(404).json({ error: "User not found" });
     }
     
+    // Check if user has department information
+    if (!currentUser.department || !currentUser.department.dep_id) {
+      return res.status(400).json({ error: "User department information is missing" });
+    }
+    
     // Find all students in the same department except current user
     const departmentStudents = await Registration.find({
       'department.dep_id': currentUser.department.dep_id,
       role: 'student',
       u_id: { $ne: Number(u_id) }
-    }).select('u_id name email');
+    }).select('u_id name email department');
+    
+    // Log for debugging
+    console.log(`Found ${departmentStudents.length} students in department ${currentUser.department.dep_id}`);
     
     res.status(200).json({
       success: true,
-      students: departmentStudents
+      students: departmentStudents,
+      currentUserDepartment: currentUser.department
     });
     
   } catch (error) {
     console.error("Error fetching department students:", error);
-    res.status(500).json({ error: "Failed to fetch department students" });
+    res.status(500).json({ 
+      error: "Failed to fetch department students",
+      details: error.message 
+    });
   }
 });
 
@@ -4387,26 +4383,45 @@ app.get("/api/admin/get_department", async (req, res) => {
 
 // --- Professor Routes (Protected) ---
 // Only an 'admin' can add a professor
+
 app.post("/api/admin/add_professor", authMiddleware(['admin']), async (req, res) => {
-    const { professor_name, dep_id, password } = req.body;
-    if (!professor_name || !dep_id || !password) {
-        return res.status(400).json({ message: "Professor name, department, and password are required" });
+    // MODIFIED: Destructure the new 'email' field from the request body
+    const { professor_name, email, dep_id, password } = req.body;
+
+    // MODIFIED: Update validation to include the 'email' field
+    if (!professor_name || !email || !dep_id || !password) {
+        return res.status(400).json({ message: "Professor name, email, department, and password are required" });
     }
+
     try {
+        // Check if a professor with this email already exists
+        const existingProfessor = await Professor.findOne({ email });
+        if (existingProfessor) {
+            return res.status(409).json({ message: "A professor with this email already exists." });
+        }
+
         const counter = await Counter.findOneAndUpdate(
             { id: 'professor_id' }, { $inc: { seq: 1 } }, { new: true, upsert: true }
         );
+
+        // MODIFIED: Add the 'email' field when creating the new Professor document
         const newProfessor = new Professor({
             professor_name,
+            email, // Add the email here
             professor_id: counter.seq,
             dep_id,
             password,
         });
+
         await newProfessor.save();
         res.status(201).json({ message: "Professor added successfully", professor: newProfessor });
     } catch (error) {
         console.error("Error adding professor:", error);
-        res.status(500).json({ message: "Failed to add professor", error });
+        // Provide a more specific error message for duplicate keys if the initial check fails
+        if (error.code === 11000) {
+            return res.status(409).json({ message: "Duplicate field value entered. Professor email must be unique." });
+        }
+        res.status(500).json({ message: "Failed to add professor", error: error.message });
     }
 });
 
@@ -5112,8 +5127,6 @@ app.post("/api/idf/revise", async (req, res) => {
 });
 
 
-// Get AI suggestions for IDF improvement
-// Also add the AI suggestions endpoint if it's missing
 app.post("/api/idf/ai-suggestions", async (req, res) => {
   try {
     const { project_id, current_content, novelty_score } = req.body;
@@ -5122,18 +5135,34 @@ app.post("/api/idf/ai-suggestions", async (req, res) => {
       return res.status(400).json({ error: "Missing required fields" });
     }
     
+    // Get prior art summary from existing InnoCheck data
+    let prior_art_summary = "Similar concepts found in patent databases";
+    
+    try {
+      const innocheckData = await InnoCheck.findOne({ project_id: String(project_id) });
+      if (innocheckData && innocheckData.analyze_invention_data && innocheckData.analyze_invention_data.comparisons) {
+        // Extract titles from top 3 comparisons for context
+        const topComparisons = innocheckData.analyze_invention_data.comparisons.slice(0, 3);
+        prior_art_summary = topComparisons.map((comp, index) => 
+          `${index + 1}. ${comp.details?.title || 'Patent analysis'}: Found overlapping features`
+        ).join('\n');
+      }
+    } catch (err) {
+      console.log("Could not fetch prior art context:", err.message);
+      // Continue with default summary
+    }
+    
 const prompt = `
 # ROLE AND GOAL
 You are an expert Patent Analyst and Innovation Consultant. Your task is to analyze an Invention Disclosure Form (IDF) that has scored low on an automated novelty assessment. Your primary goal is to provide a constructive, expert critique that empowers the inventor to refine their disclosure, emphasizing its unique aspects and overcoming similarities to existing technology.
 
 # CONTEXT
 - **Invention Disclosure Form (IDF) Content:** The user has submitted the following invention description.
-- **Novelty Score:** The submission received a low score of **${novelty_score}%**, indicating significant overlap with known concepts.
+- **Novelty Score:** The submission received a low score of **${novelty_score || 'N/A'}%**, indicating significant overlap with known concepts.
 - **Key Prior Art Findings:** The low score is primarily due to similarities with the following concepts/patents/publications:
   """
   ${prior_art_summary} 
   """
-  *(This summary should briefly describe the 1-3 closest pieces of prior art)*
 
 # USER'S CURRENT IDF
 """
@@ -5152,18 +5181,18 @@ Begin with a concise, high-level paragraph explaining *why* the invention, as cu
 
 **2. Analysis Against Prior Art:**
 Provide a point-by-point comparison. For each key prior art finding you were given, explain the specific overlap with the user's IDF and, more importantly, identify any potential, even if subtle, points of differentiation that could be expanded upon.
-- **Overlap with [Prior Art 1]:** [Explain the similarity]
-- **Potential Differentiation from [Prior Art 1]:** [Suggest a possible angle of uniqueness]
-- **Overlap with [Prior Art 2]:** [Explain the similarity]
-- **Potential Differentiation from [Prior Art 2]:** [Suggest a possible angle of uniqueness]
+- **Overlap with Prior Art 1:** [Explain the similarity]
+- **Potential Differentiation from Prior Art 1:** [Suggest a possible angle of uniqueness]
+- **Overlap with Prior Art 2:** [Explain the similarity]
+- **Potential Differentiation from Prior Art 2:** [Suggest a possible angle of uniqueness]
 
 **3. Strategic Recommendations for Enhancing Novelty:**
 This is the core of your output. Provide specific, actionable strategies. Frame these as constructive advice.
 
 *   **Refining the Core Inventive Concept:** Suggest ways to narrow the focus or shift the angle of the invention to move away from the prior art. Is there a more specific problem it can solve uniquely?
-*   **Introducing Unique Technical Features:** Propose specific technical elements, process steps, or component combinations that are not present in the prior art. (e.g., "Consider incorporating a machine learning model for dynamic adjustment of parameter X," or "Specify the use of material Y for component Z to achieve an unexpected result.")
+*   **Introducing Unique Technical Features:** Propose specific technical elements, process steps, or component combinations that are not present in the prior art.
 *   **Exploring a Niche Application or Environment:** Suggest applying the invention to a different field, a specific user group, or a unique operational environment where the existing solutions are insufficient.
-*   **Elaborating on Unexpected Results or Advantages:** Identify areas where the inventor could add data or detailed descriptions of non-obvious benefits (e.g., "Does your method result in a 50% reduction in processing time? If so, this is a key novel advantage that must be highlighted and explained.").
+*   **Elaborating on Unexpected Results or Advantages:** Identify areas where the inventor could add data or detailed descriptions of non-obvious benefits.
 
 **4. Actionable Content Rewrite Suggestions:**
 Do NOT rewrite the entire IDF. Instead, provide targeted, side-by-side examples of how to improve specific, critical sentences from the original disclosure to better articulate novelty.
@@ -5177,7 +5206,7 @@ Do NOT rewrite the entire IDF. Instead, provide targeted, side-by-side examples 
 
 **5. Guiding Questions for the Inventor:**
 Conclude with 3-5 thought-provoking questions to help the inventor think more deeply about their invention's uniqueness.
-- Example: "What is the one specific technical feature that, if removed, would make your invention identical to [Prior Art 1]?"
+- Example: "What is the one specific technical feature that, if removed, would make your invention identical to existing solutions?"
 - Example: "Can you quantify the primary benefit of your invention (e.g., speed, efficiency, cost) compared to the existing solutions?"
 
 ---
@@ -5204,7 +5233,6 @@ Conclude with 3-5 thought-provoking questions to help the inventor think more de
     
     const suggestions = response.data.candidates[0].content.parts[0].text;
     
-    // =================== FIX STARTS HERE (Line 4141) ===================
     // Save suggestions to current IDF version using a robust query
     await IDFVersion.updateOne(
       { 
@@ -5221,7 +5249,6 @@ Conclude with 3-5 thought-provoking questions to help the inventor think more de
         }
       }
     );
-    // =================== FIX ENDS HERE ===================
     
     res.json({
       success: true,
@@ -5233,9 +5260,6 @@ Conclude with 3-5 thought-provoking questions to help the inventor think more de
     res.status(500).json({ error: "Failed to generate AI suggestions" });
   }
 });
-
-
-
 
 app.post("/api/idf/apply-ai-suggestions", async (req, res) => {
   try {
@@ -5320,6 +5344,48 @@ app.post("/api/idf/apply-ai-suggestions", async (req, res) => {
   }
 });
 
+
+app.get("/api/professor/approved-projects", async (req, res) => {
+    // This endpoint expects the professor's ID to be passed as a query parameter
+    const professorId = req.query.professorId;
+
+    if (!professorId) {
+        return res.status(400).json({ success: false, message: "Professor ID is required." });
+    }
+
+    try {
+        // Find all inventions where 'approvedBy' matches the professor's ID
+        const projects = await Invention.find({ approvedBy: Number(professorId) })
+            .sort({ approvedAt: -1 }) // Sort by most recently approved
+            .lean(); // Use .lean() for better performance
+
+        if (!projects) {
+            return res.status(404).json({ success: false, data: [] });
+        }
+
+        // Enhance the project data with the student's name and email for display
+        const populatedProjects = await Promise.all(
+            projects.map(async (project) => {
+                const student = await Registration.findOne({ u_id: project.u_id })
+                    .select('name email')
+                    .lean();
+                
+                return {
+                    ...project,
+                    studentName: student ? student.name : 'Unknown Student',
+                    studentEmail: student ? student.email : 'N/A'
+                };
+            })
+        );
+
+        res.status(200).json({ success: true, data: populatedProjects });
+
+    } catch (error) {
+        console.error("Error fetching professor's approved projects:", error);
+        res.status(500).json({ success: false, message: 'Server error while fetching projects.' });
+    }
+});
+
 // New API: Fetch all student registrations for Admin Panel only
 // app.get("/api/admin/students", authMiddleware(['admin']), async (req, res) => {
 //     try {
@@ -5342,6 +5408,154 @@ app.post("/api/idf/apply-ai-suggestions", async (req, res) => {
 //         });
 //     }
 // });
+
+
+
+
+// Add this new endpoint. It MUST be placed after the authMiddleware is set up for admin routes.
+// This assumes the professor logs in via the /admin/login route and gets an 'adminToken'.
+
+app.get("/api/professor/projects", authMiddleware(['professor', 'admin']), async (req, res) => {
+    try {
+        // 1. Get the professor's ID from the token payload
+        const professorId = req.user.professor_id; 
+        if (!professorId) {
+            return res.status(403).json({ message: "Invalid token: Professor ID missing." });
+        }
+
+        // 2. Find the professor to get their department ID
+        const professor = await Professor.findOne({ professor_id: professorId });
+        if (!professor) {
+            return res.status(404).json({ message: "Professor profile not found." });
+        }
+        
+        // 3. Find all inventions matching the professor's department ID
+        const projects = await Invention.find({ 'department.dep_id': professor.dep_id })
+            .sort({ createdAt: -1 })
+            .lean(); // .lean() for performance
+
+        // 4. (Optional but Recommended) Enhance projects with student info and novelty score
+        const enhancedProjects = await Promise.all(projects.map(async (project) => {
+            const student = await Registration.findOne({ u_id: project.u_id })
+                .select('name email')
+                .lean();
+
+            const innoCheck = await InnoCheck.findOne({ project_id: String(project.project_id) })
+                .select('analyze_invention_data.noveltyScore')
+                .lean();
+            
+            return {
+                ...project,
+                studentName: student ? student.name : 'Unknown Student',
+                studentEmail: student ? student.email : 'N/A',
+                noveltyScore: innoCheck?.analyze_invention_data?.noveltyScore ?? null
+            };
+        }));
+
+        res.status(200).json({ success: true, data: enhancedProjects });
+
+    } catch (error) {
+        console.error("Error fetching professor's projects:", error);
+        res.status(500).json({ success: false, message: 'Server error fetching projects.' });
+    }
+});
+
+
+// backend/server.js
+
+app.post(
+  "/api/projects/:projectId/generate-module",
+  authMiddleware(["professor", "admin"]),
+  async (req, res) => {
+    const { projectId } = req.params;
+    const { moduleName } = req.body; // e.g., 'provisional'
+    const professorId = req.user.professor_id;
+
+    try {
+      // 1. Fetch project
+      const project = await Invention.findOne({ project_id: projectId });
+      if (!project) {
+        return res.status(404).json({ message: "Project not found." });
+      }
+
+      // 2. Security check → professor must belong to same department
+      const professor = await Professor.findOne({ professor_id: professorId });
+      if (!professor || professor.dep_id !== project.department.dep_id) {
+        return res.status(403).json({
+          message:
+            "Forbidden: You can only generate modules for projects in your department.",
+        });
+      }
+
+      // 3. Ensure project is approved
+      if (project.status !== "approved") {
+        return res.status(400).json({
+          message: "Project must be approved before generating modules.",
+        });
+      }
+
+      // 4. Prevent duplicate module generation
+      if (project.completedModules.includes(moduleName)) {
+        return res.status(400).json({
+          message: `${moduleName} draft has already been generated.`,
+        });
+      }
+
+      // 5. Handle module generation logic
+      let generatedContent;
+      let DraftModel;
+
+      switch (moduleName) {
+        case "provisional":
+          generatedContent = {
+            title_of_invention: `Provisional for ${project.project_title}`,
+            background_of_invention: `Generated background based on: ${project.pdf_text.substring(
+              0,
+              200
+            )}...`,
+            summery_of_invention: `Generated summary based on: ${project.pdf_text.substring(
+              0,
+              200
+            )}...`,
+            project_id: project.project_id.toString(),
+            u_id: project.u_id,
+          };
+          DraftModel = ProvisionDraft;
+          break;
+
+        // Future modules can be added here
+        // case "draftmaster":
+        //   generatedContent = { ... };
+        //   DraftModel = DraftMaster;
+        //   break;
+
+        default:
+          return res
+            .status(400)
+            .json({ message: "Invalid or unsupported module name." });
+      }
+
+      // 6. Save the generated draft
+      const draftDoc = new DraftModel(generatedContent);
+      await draftDoc.save();
+
+      // 7. Update project with completed module
+      project.completedModules.push(moduleName);
+      // project.allowedModules.push("draftmaster"); // unlock next if needed
+      await project.save();
+
+      return res.status(201).json({
+        message: `${moduleName} draft generated successfully.`,
+        project,
+      });
+    } catch (error) {
+      console.error("Error generating module draft:", error);
+      res.status(500).json({
+        message: "Server error while generating module draft.",
+      });
+    }
+  }
+);
 
 
 app.get("*", (req, res) => {

@@ -67,7 +67,7 @@ export default function Navbar() {
     }
 
     try {
-      const response = await axios.post("/login", {
+      const response = await axios.post("http://localhost:5000/login", {
         email: loginEmail,
         password: loginPassword,
       });

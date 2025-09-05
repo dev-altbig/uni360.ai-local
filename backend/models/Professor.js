@@ -9,7 +9,14 @@ const professorSchema = new mongoose.Schema({
         type: Number,
         unique: true,
     },
-    // 1. Replaced 'subject' with 'dep_id' which will store the number from the Department model.
+    // NEW: Add a unique email field for logging in
+    email: {
+        type: String,
+        required: true,
+        unique: true,
+        trim: true,
+        lowercase: true,
+    },
     dep_id: {
         type: Number,
         required: true,
@@ -19,6 +26,11 @@ const professorSchema = new mongoose.Schema({
         type: String,
         required: true,
     },
+    // NEW: Add a role field for consistency
+    role: {
+        type: String,
+        default: 'professor'
+    }
 }, { timestamps: true });
 
 module.exports = mongoose.model("Professor", professorSchema);

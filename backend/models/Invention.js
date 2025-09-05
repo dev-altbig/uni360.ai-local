@@ -118,14 +118,6 @@ const InventionSchema = new mongoose.Schema(
       enum: ['pending_evaluation', 'needs_revision', 'approved'], 
       default: 'pending_evaluation' 
     },
-    initial_novelty_score: { 
-      type: Number, 
-      default: null 
-    },
-    can_access_innocheck: { 
-      type: Boolean, 
-      default: false 
-    },
   },
   {
     timestamps: true,

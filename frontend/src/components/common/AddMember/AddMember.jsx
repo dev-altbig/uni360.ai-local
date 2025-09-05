@@ -24,7 +24,7 @@ const MemberModal = ({ show, onClose, onAddMembers, currentUserId }) => {
         setError("User not identified. Cannot fetch students.");
         return;
       }
-      const response = await axios.get("/api/department-students", {
+      const response = await axios.get("http://localhost:5000/api/department-students", {
         params: { u_id: currentUserId }
       });
       if (response.data.success) {
@@ -140,7 +140,7 @@ const AddMember = ({ mode = "staging", projectId, initialMembers = [], onMembers
       }
       try {
         // NOTE: This assumes a new backend endpoint exists: PUT /api/project/:projectId/members
-        const response = await axios.put(`/api/project/${projectId}/members`, {
+        const response = await axios.put(`http://localhost:5000/api/project/${projectId}/members`, {
           members: selectedMembers,
           u_id: currentUserId,
         });
